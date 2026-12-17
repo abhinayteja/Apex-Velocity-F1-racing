@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>APEX VELOCITY — 3D Multiplayer Racing</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Real-Time FPS Meter (always visible) -->
+      <div id="fps-meter" class="fps-meter">
+        <span id="fps-value">60</span> FPS · <span id="fps-ms">16.7</span>ms
+      </div>
+
+      <!-- 3D Canvas Container -->
+      <div id="game-container"></div>
+
+      <!-- Home / Menu Overlay -->
+      <div id="menu-screen" class="overlay active">
+        <div class="panel menu-panel">
+          <div class="brand">
+            <span class="badge">THREE.JS MULTIPLAYER</span>
+            <h1>APEX VELOCITY</h1>
+            <p class="subtitle">Real-time 3D circuit racing with friends &amp; AI bots</p>
+          </div>
+
+          <div class="form-group">
+            <label for="player-name">RACER NAME</label>
+            <input id="player-name" type="text" maxlength="16" placeholder="Enter your name" value="Racer" />
+          </div>
+
+          <div class="form-group">
+            <label>CAR LIVERY</label>
+            <div id="color-picker" class="color-picker"></div>
+          </div>
+
+          <div class="actions-stack">
+            <button id="btn-quick-match" class="btn btn-primary">Quick Race (Public Lobby)</button>
+            <button id="btn-create-room" class="btn btn-secondary">Create Private Room</button>
+          </div>
+
+          <div class="divider"><span>OR JOIN WITH CODE</span></div>
+
+          <div class="join-row">
+            <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" />
+            <button id="btn-join-room" class="btn btn-accent">Join Room</button>
+          </div>
+
+          <p id="menu-error" class="error-msg"></p>
+        </div>
+      </div>
+
+      <!-- Lobby Overlay -->
+      <div id="lobby-screen" class="overlay">
+        <div class="panel lobby-panel">
+          <div class="lobby-header">
+            <div>
+              <span class="badge">RACE LOBBY</span>
+              <h2>ROOM <span id="lobby-code" class="code-pill">----</span></h2>
+            </div>
+            <button id="btn-copy-code" class="btn btn-sm">Copy Code</button>
+          </div>
+
+          <div id="lobby-players" class="player-list"></div>
+
+          <div class="lobby-footer">
+            <button id="btn-leave-room" class="btn btn-ghost">Leave</button>
+            <div class="lobby-right-actions">
+              <button id="btn-add-bot" class="btn btn-secondary hidden">+ Add AI Bot</button>
+              <button id="btn-ready" class="btn btn-accent">Ready</button>
+              <button id="btn-start-race" class="btn btn-primary hidden">Start Race</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Race HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top-left">
+          <div class="stat-box pos-box">
+            <span class="stat-label">POS</span>
+            <span id="hud-pos" class="stat-value">1ST</span>
+            <span id="hud-total" class="stat-sub">/ 1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LAP</span>
+            <span id="hud-lap" class="stat-value">1 / 3</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TIME</span>
+            <span id="hud-time" class="stat-value mono">00:00.0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-value mono">0</span>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <canvas id="minimap" width="160" height="160"></canvas>
+          <div class="hud-controls-bar">
+            <button id="btn-cam" class="hud-btn" title="Cycle Camera (C)">Cam</button>
+            <button id="btn-mute" class="hud-btn" title="Toggle Sound">Sound: On</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom-left">
+          <div class="controls-hint">
+            <span><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Drive</span>
+            <span><kbd>Space</kbd> Nitro</span>
+            <span><kbd>C</kbd> Camera</span>
+            <span><kbd>R</kbd> Reset</span>
+          </div>
+        </div>
+
+        <div class="hud-bottom-right">
+          <div class="speed-card">
+            <div class="speed-readout">
+              <span id="hud-speed">0</span>
+              <span class="unit">KM/H</span>
+            </div>
+            <div class="nitro-wrap">
+              <span class="nitro-label">NITRO</span>
+              <div class="nitro-bar-bg">
+                <div id="hud-nitro-fill" class="nitro-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch Controls for Mobile -->
+        <div class="touch-controls">
+          <div class="touch-left">
+            <button id="touch-left" class="touch-btn">◀</button>
+            <button id="touch-right" class="touch-btn">▶</button>
+          </div>
+          <div class="touch-right">
+            <button id="touch-nitro" class="touch-btn nitro">⚡</button>
+            <button id="touch-brake" class="touch-btn">▼</button>
+            <button id="touch-gas" class="touch-btn gas">▲</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Banner -->
+      <div id="countdown-banner" class="countdown-banner hidden">3</div>
+
+      <!-- Finish Podium Overlay -->
+      <div id="finish-screen" class="overlay">
+        <div class="panel finish-panel">
+          <span class="badge">CHECKERED FLAG</span>
+          <h2>RACE RESULTS</h2>
+          <div id="standings-list" class="standings-list"></div>
+          <div class="finish-actions">
+            <button id="btn-return-lobby" class="btn btn-primary hidden">Back to Lobby</button>
+            <button id="btn-finish-leave" class="btn btn-ghost">Leave Room</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
