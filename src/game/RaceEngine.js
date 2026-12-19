@@ -50,6 +50,8 @@ export class RaceEngine {
 
     this.lastFrameTime = performance.now();
     this.lastNetworkSend = 0;
+    this.fpsFrames = 0;
+    this.fpsLastTime = performance.now();
     this.currentFps = 60;
     this.frameMs = 16.7;
     this.animId = null;
@@ -277,10 +279,16 @@ export class RaceEngine {
       const dt = Math.min(0.05, rawDelta / 1000);
       this.lastFrameTime = now;
 
-      // Real-time smoothed per-frame FPS & frame time
-      const instFps = 1000 / rawDelta;
-      this.currentFps += (instFps - this.currentFps) * 0.15;
-      this.frameMs += (rawDelta - this.frameMs) * 0.15;
+      // Real-time 1-second frame-counted FPS & average frame time
+      this.fpsFrames++;
+      const currentTime = performance.now();
+      const fpsElapsed = currentTime - this.fpsLastTime;
+      if (fpsElapsed >= 1000) {
+        this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
+        this.frameMs = fpsElapsed / this.fpsFrames;
+        this.fpsFrames = 0;
+        this.fpsLastTime = currentTime;
+      }
 
       if (this.localCar) {
         const input = this.getInput();
